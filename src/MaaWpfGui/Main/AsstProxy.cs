@@ -2583,25 +2583,6 @@ public class AsstProxy
     {
         _lastConnectionError = string.Empty;
 
-        if (!Bootstrapper.IsUserAdministrator())
-        {
-            var result = Application.Current.Dispatcher.Invoke(() =>
-                MessageBoxHelper.Show(
-                    LocalizationHelper.GetString("AttachWindowNeedAdmin"),
-                    "MAA",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question));
-
-            if (result == MessageBoxResult.No)
-            {
-                error = LocalizationHelper.GetString("RestartAsAdminFailed");
-                return false;
-            }
-
-            Bootstrapper.RestartAsAdmin();
-            return false;
-        }
-
         Instances.TaskQueueViewModel.AddLog(LocalizationHelper.GetString("UseAttachWindowWarning"), UiLogColor.Warning);
 
         const string TargetWindowName = "明日方舟";
