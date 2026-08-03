@@ -25,6 +25,13 @@ Matcher::ResultOpt Matcher::analyze() const
             continue;
         }
 
+        // TEMP DEBUG: Recruit 公招调试 - 保存 ROI 裁剪图
+        if (templ_name == "RecruitRefresh.png" || templ_name == "RecruitNoPermit.png") {
+            const std::string short_name = templ_name.substr(0, templ_name.size() - 4); // 去掉 .png
+            utils::save_debug_image(
+                make_roi(m_image, m_roi), utils::path("debug") / "recruit_match", true, "", short_name + "_roi");
+        }
+
         double min_val = 0.0, max_val = 0.0;
         cv::Point min_loc, max_loc;
         cv::Mat valid_mask;
@@ -88,6 +95,24 @@ Matcher::ResultOpt Matcher::analyze() const
         m_result.rect = rect;
         m_result.score = max_val;
         m_result.templ_name = templ_name;
+
+        // TEMP DEBUG: Recruit 公招调试 - 保存匹配结果图（画框标出匹配位置）
+        if (templ_name == "RecruitRefresh.png" || templ_name == "RecruitNoPermit.png") {
+            const std::string short_name = templ_name.substr(0, templ_name.size() - 4);
+            cv::Mat draw = m_image.clone();
+            cv::rectangle(draw, make_rect<cv::Rect>(m_result.rect), cv::Scalar(0, 0, 255), 2);
+            cv::putText(
+                draw,
+                std::to_string(m_result.score),
+                cv::Point(m_result.rect.x, m_result.rect.y - 5),
+                cv::FONT_HERSHEY_SIMPLEX,
+                0.5,
+                cv::Scalar(0, 0, 255),
+                1);
+            utils::save_debug_image(
+                draw, utils::path("debug") / "recruit_match", true, "", short_name + "_result");
+        }
+
         return m_result;
     }
 

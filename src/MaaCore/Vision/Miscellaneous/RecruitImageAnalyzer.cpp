@@ -2,6 +2,7 @@
 
 #include "Config/Miscellaneous/RecruitConfig.h"
 #include "Config/TaskData.h"
+#include "Utils/DebugImageHelper.hpp"
 #include "Utils/Logger.hpp"
 #include "Vision/Matcher.h"
 #include "Vision/MultiMatcher.h"
@@ -10,6 +11,12 @@
 bool asst::RecruitImageAnalyzer::analyze()
 {
     m_tags_result.clear();
+
+    // TEMP DEBUG: Recruit 公招调试 - 保存整图与 RecruitTags ROI 参照图
+    utils::save_debug_image(m_image, utils::path("debug") / "recruit_match", true, "", "recruit_full");
+    if (const auto& tags_roi = Task.get<OcrTaskInfo>("RecruitTags")->roi; !tags_roi.empty()) {
+        utils::save_debug_image(make_roi(m_image, tags_roi), utils::path("debug") / "recruit_match", true, "", "tags_roi");
+    }
 
     bool ret0 = time_analyze();
     bool ret1 = refresh_analyze();

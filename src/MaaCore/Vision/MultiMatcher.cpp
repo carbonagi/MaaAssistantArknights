@@ -7,6 +7,7 @@
 
 #include "Config/TaskData.h"
 #include "Config/TemplResource.h"
+#include "Utils/DebugImageHelper.hpp"
 #include "Utils/Logger.hpp"
 #include "Vision/Matcher.h"
 
@@ -18,6 +19,22 @@ MultiMatcher::ResultsVecOpt MultiMatcher::analyze() const
         return std::nullopt;
     }
     auto match_results = Matcher::preproc_and_match(make_roi(m_image, m_roi), m_params);
+
+    // TEMP DEBUG: Recruit 公招调试 - 保存 ROI 裁剪图，并输出最高匹配分数（即使结果为空）
+    for (size_t index = 0; index < match_results.size(); ++index) {
+        const auto& [matched, templ, templ_name, _] = match_results[index];
+        if (templ_name != "RecruitTimerDecrement.png") {
+            continue;
+        }
+        utils::save_debug_image(
+            make_roi(m_image, m_roi), utils::path("debug") / "recruit_match", true, "", "timer_roi");
+        if (!matched.empty()) {
+            double max_val = 0.0;
+            cv::minMaxLoc(matched, nullptr, &max_val);
+            Log.trace("TEMP DEBUG RecruitTimerDecrement best score:", max_val);
+        }
+        break;
+    }
 
     std::vector<Result> results;
     for (size_t index = 0; index < match_results.size(); ++index) {
@@ -83,6 +100,27 @@ MultiMatcher::ResultsVecOpt MultiMatcher::analyze() const
 
     if (m_log_tracing) {
         Log.trace("multi_match | ", "result:", results, "roi:", m_roi);
+    }
+
+    // TEMP DEBUG: Recruit 公招调试 - 保存匹配结果图（画框标出匹配位置）
+    for (const auto& [matched, templ, templ_name, _] : match_results) {
+        if (templ_name != "RecruitTimerDecrement.png") {
+            continue;
+        }
+        cv::Mat draw = m_image.clone();
+        for (const auto& r : results) {
+            cv::rectangle(draw, make_rect<cv::Rect>(r.rect), cv::Scalar(0, 0, 255), 2);
+            cv::putText(
+                draw,
+                std::to_string(r.score),
+                cv::Point(r.rect.x, r.rect.y - 5),
+                cv::FONT_HERSHEY_SIMPLEX,
+                0.5,
+                cv::Scalar(0, 0, 255),
+                1);
+        }
+        utils::save_debug_image(draw, utils::path("debug") / "recruit_match", true, "", "timer_result");
+        break;
     }
 
     // FIXME: 老接口太难重构了，先弄个这玩意兼容下，后续慢慢全删掉
